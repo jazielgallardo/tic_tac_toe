@@ -1,0 +1,403 @@
+#include <iostream>
+#include <limits>
+#include <cstdlib>
+#include <ctime>
+#include <locale.h>
+
+using namespace std;
+
+// ============================================
+// CONSTANTES Y VARIABLES GLOBALES
+// ============================================
+const int TAM = 3;
+const char VACIO = ' ';
+const char JUGADOR_X = 'X';
+const char JUGADOR_O = 'O';
+
+// ============================================
+// DECLARACIÓN DE FUNCIONES
+// ============================================
+void mostrarMenu();
+void inicializarTablero(char tablero[TAM][TAM]);
+void mostrarTablero(char tablero[TAM][TAM]);
+bool validarMovimiento(char tablero[TAM][TAM], int fila, int col);
+void realizarMovimiento(char tablero[TAM][TAM], int fila, int col, char simbolo);
+bool verificarGanador(char tablero[TAM][TAM], char simbolo);
+bool verificarEmpate(char tablero[TAM][TAM]);
+void jugarContraHumano(char tablero[TAM][TAM]);
+void jugarContraCPU(char tablero[TAM][TAM]);
+void movimientoCPU(char tablero[TAM][TAM]);
+void limpiarBuffer();
+void pausar();
+
+// ============================================
+// FUNCIÓN PRINCIPAL
+// ============================================
+int main() {
+    setlocale(LC_ALL, "es_ES.UTF-8")
+    srand(time(0)); // Inicializar semilla aleatoria para la CPU
+    char tablero[TAM][TAM];
+    int opcion;
+    bool continuar = true;
+
+    cout << "\n========================================\n";
+    cout << "    BIENVENIDO AL TIC TAC TOE\n";
+    cout << "========================================\n";
+
+    while (continuar) {
+        mostrarMenu();
+        cin >> opcion;
+
+        // Validar entrada del menú
+        while (cin.fail() || opcion < 1 || opcion > 3) {
+            limpiarBuffer();
+            cout << "Opción inválida. Intente nuevamente: ";
+            cin >> opcion;
+        }
+
+        inicializarTablero(tablero);
+
+        switch (opcion) {
+            case 1:
+                jugarContraHumano(tablero);
+                break;
+            case 2:
+                jugarContraCPU(tablero);
+                break;
+            case 3:
+                cout << "\n¡Gracias por jugar! ¡Hasta pronto!\n";
+                continuar = false;
+                break;
+        }
+
+        if (continuar && opcion != 3) {
+            char respuesta;
+            cout << "\n¿Desea jugar otra partida? (s/n): ";
+            cin >> respuesta;
+            if (respuesta != 's' && respuesta != 'S') {
+                cout << "\n¡Gracias por jugar! ¡Hasta pronto!\n";
+                continuar = false;
+            }
+        }
+    }
+
+    return 0;
+}
+
+// ============================================
+// IMPLEMENTACIÓN DE FUNCIONES
+// ============================================
+
+/**
+ * Muestra el menú principal del juego
+ */
+void mostrarMenu() {
+    cout << "\n========================================\n";
+    cout << "              MENÚ PRINCIPAL\n";
+    cout << "========================================\n";
+    cout << "1. Jugar contra otro jugador\n";
+    cout << "2. Jugar contra la CPU\n";
+    cout << "3. Salir\n";
+    cout << "========================================\n";
+    cout << "Seleccione una opción: ";
+}
+
+/**
+ * Inicializa el tablero con espacios vacíos
+ */
+void inicializarTablero(char tablero[TAM][TAM]) {
+    for (int i = 0; i < TAM; i++) {
+        for (int j = 0; j < TAM; j++) {
+            tablero[i][j] = VACIO;
+        }
+    }
+}
+
+/**
+ * Muestra el estado actual del tablero
+ */
+void mostrarTablero(char tablero[TAM][TAM]) {
+    cout << "\n   Estado del Tablero\n";
+    cout << "   0   1   2\n";
+    cout << " +---+---+---+\n";
+    
+    for (int i = 0; i < TAM; i++) {
+        cout << i << "| " << tablero[i][0] << " | " 
+             << tablero[i][1] << " | " << tablero[i][2] << " |\n";
+        cout << " +---+---+---+\n";
+    }
+}
+
+/**
+ * Valida si un movimiento es legal
+ */
+bool validarMovimiento(char tablero[TAM][TAM], int fila, int col) {
+    // Verificar que las coordenadas estén dentro del rango
+    if (fila < 0 || fila >= TAM || col < 0 || col >= TAM) {
+        return false;
+    }
+    // Verificar que la casilla esté vacía
+    return tablero[fila][col] == VACIO;
+}
+
+/**
+ * Realiza un movimiento en el tablero
+ */
+void realizarMovimiento(char tablero[TAM][TAM], int fila, int col, char simbolo) {
+    tablero[fila][col] = simbolo;
+}
+
+/**
+ * Verifica si hay un ganador
+ */
+bool verificarGanador(char tablero[TAM][TAM], char simbolo) {
+    // Verificar filas
+    for (int i = 0; i < TAM; i++) {
+        if (tablero[i][0] == simbolo && tablero[i][1] == simbolo && tablero[i][2] == simbolo) {
+            return true;
+        }
+    }
+
+    // Verificar columnas
+    for (int j = 0; j < TAM; j++) {
+        if (tablero[0][j] == simbolo && tablero[1][j] == simbolo && tablero[2][j] == simbolo) {
+            return true;
+        }
+    }
+
+    // Verificar diagonal principal
+    if (tablero[0][0] == simbolo && tablero[1][1] == simbolo && tablero[2][2] == simbolo) {
+        return true;
+    }
+
+    // Verificar diagonal secundaria
+    if (tablero[0][2] == simbolo && tablero[1][1] == simbolo && tablero[2][0] == simbolo) {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * Verifica si hay empate (tablero lleno sin ganador)
+ */
+bool verificarEmpate(char tablero[TAM][TAM]) {
+    for (int i = 0; i < TAM; i++) {
+        for (int j = 0; j < TAM; j++) {
+            if (tablero[i][j] == VACIO) {
+                return false; // Aún hay espacios vacíos
+            }
+        }
+    }
+    return true; // Tablero lleno
+}
+
+/**
+ * Modo de juego: Jugador vs Jugador
+ */
+void jugarContraHumano(char tablero[TAM][TAM]) {
+    int fila, col;
+    char jugadorActual = JUGADOR_X;
+    bool juegoTerminado = false;
+
+    cout << "\n========================================\n";
+    cout << "    MODO: JUGADOR VS JUGADOR\n";
+    cout << "========================================\n";
+    cout << "Jugador 1: X | Jugador 2: O\n";
+
+    while (!juegoTerminado) {
+        mostrarTablero(tablero);
+        
+        cout << "\nTurno del Jugador " << jugadorActual << "\n";
+        cout << "Ingrese fila (0-2): ";
+        cin >> fila;
+        
+        // Validar entrada
+        while (cin.fail()) {
+            limpiarBuffer();
+            cout << "Entrada inválida. Ingrese fila (0-2): ";
+            cin >> fila;
+        }
+
+        cout << "Ingrese columna (0-2): ";
+        cin >> col;
+        
+        // Validar entrada
+        while (cin.fail()) {
+            limpiarBuffer();
+            cout << "Entrada inválida. Ingrese columna (0-2): ";
+            cin >> col;
+        }
+
+        // Validar movimiento
+        if (validarMovimiento(tablero, fila, col)) {
+            realizarMovimiento(tablero, fila, col, jugadorActual);
+
+            // Verificar si hay ganador
+            if (verificarGanador(tablero, jugadorActual)) {
+                mostrarTablero(tablero);
+                cout << "\n¡¡¡FELICIDADES!!! El Jugador " << jugadorActual << " ha ganado!\n";
+                juegoTerminado = true;
+            }
+            // Verificar empate
+            else if (verificarEmpate(tablero)) {
+                mostrarTablero(tablero);
+                cout << "\n¡Es un EMPATE! ¡Bien jugado!\n";
+                juegoTerminado = true;
+            }
+            else {
+                // Cambiar de jugador
+                jugadorActual = (jugadorActual == JUGADOR_X) ? JUGADOR_O : JUGADOR_X;
+            }
+        }
+        else {
+            cout << "\n¡Movimiento inválido! La casilla está ocupada o fuera de rango.\n";
+            pausar();
+        }
+    }
+}
+
+/**
+ * Modo de juego: Jugador vs CPU
+ */
+void jugarContraCPU(char tablero[TAM][TAM]) {
+    int fila, col;
+    bool juegoTerminado = false;
+
+    cout << "\n========================================\n";
+    cout << "       MODO: JUGADOR VS CPU\n";
+    cout << "========================================\n";
+    cout << "Tú eres: X | CPU es: O\n";
+
+    while (!juegoTerminado) {
+        // Turno del jugador
+        mostrarTablero(tablero);
+        
+        cout << "\nTu turno (X)\n";
+        cout << "Ingrese fila (0-2): ";
+        cin >> fila;
+        
+        while (cin.fail()) {
+            limpiarBuffer();
+            cout << "Entrada inválida. Ingrese fila (0-2): ";
+            cin >> fila;
+        }
+
+        cout << "Ingrese columna (0-2): ";
+        cin >> col;
+        
+        while (cin.fail()) {
+            limpiarBuffer();
+            cout << "Entrada inválida. Ingrese columna (0-2): ";
+            cin >> col;
+        }
+
+        if (validarMovimiento(tablero, fila, col)) {
+            realizarMovimiento(tablero, fila, col, JUGADOR_X);
+
+            if (verificarGanador(tablero, JUGADOR_X)) {
+                mostrarTablero(tablero);
+                cout << "\n¡¡¡FELICIDADES!!! ¡Has ganado contra la CPU!\n";
+                juegoTerminado = true;
+                continue;
+            }
+
+            if (verificarEmpate(tablero)) {
+                mostrarTablero(tablero);
+                cout << "\n¡Es un EMPATE!\n";
+                juegoTerminado = true;
+                continue;
+            }
+
+            // Turno de la CPU
+            cout << "\nTurno de la CPU...\n";
+            pausar();
+            movimientoCPU(tablero);
+
+            if (verificarGanador(tablero, JUGADOR_O)) {
+                mostrarTablero(tablero);
+                cout << "\n¡La CPU ha ganado! ¡Mejor suerte la próxima vez!\n";
+                juegoTerminado = true;
+            }
+            else if (verificarEmpate(tablero)) {
+                mostrarTablero(tablero);
+                cout << "\n¡Es un EMPATE!\n";
+                juegoTerminado = true;
+            }
+        }
+        else {
+            cout << "\n¡Movimiento inválido! La casilla está ocupada o fuera de rango.\n";
+            pausar();
+        }
+    }
+}
+
+/**
+ * Lógica de movimiento de la CPU (estrategia básica)
+ */
+void movimientoCPU(char tablero[TAM][TAM]) {
+    // Estrategia: Intentar ganar, luego bloquear, luego movimiento aleatorio
+    
+    // 1. Intentar ganar
+    for (int i = 0; i < TAM; i++) {
+        for (int j = 0; j < TAM; j++) {
+            if (validarMovimiento(tablero, i, j)) {
+                tablero[i][j] = JUGADOR_O;
+                if (verificarGanador(tablero, JUGADOR_O)) {
+                    cout << "CPU juega en: (" << i << ", " << j << ")\n";
+                    return;
+                }
+                tablero[i][j] = VACIO; // Deshacer
+            }
+        }
+    }
+
+    // 2. Bloquear al jugador
+    for (int i = 0; i < TAM; i++) {
+        for (int j = 0; j < TAM; j++) {
+            if (validarMovimiento(tablero, i, j)) {
+                tablero[i][j] = JUGADOR_X;
+                if (verificarGanador(tablero, JUGADOR_X)) {
+                    tablero[i][j] = JUGADOR_O;
+                    cout << "CPU juega en: (" << i << ", " << j << ")\n";
+                    return;
+                }
+                tablero[i][j] = VACIO; // Deshacer
+            }
+        }
+    }
+
+    // 3. Tomar el centro si está disponible
+    if (validarMovimiento(tablero, 1, 1)) {
+        realizarMovimiento(tablero, 1, 1, JUGADOR_O);
+        cout << "CPU juega en: (1, 1)\n";
+        return;
+    }
+
+    // 4. Movimiento aleatorio
+    int fila, col;
+    do {
+        fila = rand() % TAM;
+        col = rand() % TAM;
+    } while (!validarMovimiento(tablero, fila, col));
+
+    realizarMovimiento(tablero, fila, col, JUGADOR_O);
+    cout << "CPU juega en: (" << fila << ", " << col << ")\n";
+}
+
+/**
+ * Limpia el buffer de entrada
+ */
+void limpiarBuffer() {
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+
+/**
+ * Pausa la ejecución hasta que el usuario presione Enter
+ */
+void pausar() {
+    cout << "Presione Enter para continuar...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+}
